@@ -24,7 +24,16 @@ header{background:var(--teal);padding:14px 16px;position:sticky;top:0;z-index:5}
 .price{font-size:19px;font-weight:850;color:var(--orange);margin:10px 0}
 .bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .qty{display:flex;align-items:center;gap:12px}.qty button{width:34px;height:34px;border:1.5px solid var(--orange);border-radius:50%;background:white;color:var(--orange);font-size:22px;line-height:1}
-.qty span{min-width:16px;text-align:center;font-weight:700}
+.qty span{min-width:20px;text-align:center;font-weight:700}
+.row .qty button{width:30px;height:30px;font-size:19px}
+.lineprice{font-size:12px;color:var(--muted);margin-top:4px}
+.lineamount{font-weight:800;color:var(--deep);white-space:nowrap}
+.totalrow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:16px}
+.totalrow strong{font-size:20px;color:var(--orange)}
+dialog label{display:block;font-size:13px;font-weight:700;color:var(--deep);margin-top:10px}
+dialog[open]{animation:pop .16s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:.7}to{transform:translateY(0);opacity:1}}
+@media(max-width:420px){.cartopen{padding:12px;font-size:13px}.bottom{gap:6px}.add{padding:10px;font-size:13px}}
 .add{border:0;border-radius:12px;background:var(--orange);color:white;padding:11px 14px;font-weight:750;font-size:14px}
 .cartbar{position:fixed;bottom:0;left:0;right:0;z-index:8;background:#fffF;border-top:1px solid #dce9e5;padding:10px max(15px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:10px}
 .cartbar b{font-size:16px}.sub{font-size:12px;color:var(--muted);margin-top:3px}
@@ -51,14 +60,23 @@ form input{width:100%;border:1px solid #d7e5e1;border-radius:12px;padding:13px;m
 <footer>Thông tin sản phẩm chỉ mang tính tham khảo. Sử dụng theo hướng dẫn trên nhãn và tư vấn của nhân viên y tế.<br>Vui lòng kiểm tra thông tin sản phẩm và hỏi ý kiến nhân viên y tế khi cần.</footer>
 </main>
 <div class="cartbar"><div><b id="cartCount">0 sản phẩm</b><div class="sub" id="cartTotal">0 ₫</div></div><button class="cartopen" onclick="openCart()">Xem giỏ hàng / Đặt hàng</button></div>
-<dialog id="cartDialog"><h2 style="margin:0 0 12px">Giỏ hàng</h2><div id="cartItems"></div><hr><b id="dialogTotal">Tổng cộng: 0 ₫</b>
-<form id="checkout"><input name="customer" placeholder="Họ và tên" autocomplete="name" required><input name="phone" placeholder="Số điện thoại" inputmode="tel" autocomplete="tel" required><input name="address" placeholder="Địa chỉ nhận hàng" autocomplete="street-address"><input name="note" placeholder="Ghi chú (không bắt buộc)">
-<div class="actions"><button type="button" class="secondary" onclick="document.getElementById('cartDialog').close()">Tiếp tục mua</button><button class="send" type="submit">Gửi đơn hàng</button></div></form>
-<p class="muted">Đơn hàng sẽ được gửi đến hệ thống cửa hàng. Nếu chưa kết nối máy chủ, nội dung sẽ được sao chép để gửi qua Zalo.</p></dialog>
+<dialog id="cartDialog">
+<section id="cartReview">
+<h2 style="margin:0 0 6px">Giỏ hàng của bạn</h2><p class="muted" style="margin:0 0 10px">Kiểm tra sản phẩm, số lượng và thành tiền trước khi đặt hàng.</p>
+<div id="cartItems"></div><hr><div class="totalrow"><span>Tổng thanh toán</span><strong id="dialogTotal">0 ₫</strong></div>
+<div class="actions"><button type="button" class="secondary" onclick="document.getElementById('cartDialog').close()">Tiếp tục mua</button><button type="button" class="send" onclick="showCheckout()">Xác nhận giỏ hàng</button></div>
+</section>
+<section id="checkoutView" hidden>
+<h2 style="margin:0 0 6px">Thông tin đặt hàng</h2><p class="muted">Vui lòng điền chính xác thông tin để cửa hàng liên hệ xác nhận.</p>
+<form id="checkout"><label>Họ và tên *</label><input name="customer" placeholder="Nhập họ và tên" autocomplete="name" required><label>Số điện thoại *</label><input name="phone" placeholder="Nhập số điện thoại" inputmode="tel" autocomplete="tel" required><label>Địa chỉ nhận hàng</label><input name="address" placeholder="Số nhà, đường, phường/xã..." autocomplete="street-address"><label>Ghi chú</label><input name="note" placeholder="Ghi chú thêm (không bắt buộc)">
+<div class="actions"><button type="button" class="secondary" onclick="showCartReview()">Quay lại giỏ</button><button class="send" type="submit">Gửi đơn đặt hàng</button></div></form>
+</section>
+<p class="muted">Thông tin đơn hàng được gửi đến hệ thống cửa hàng. Cửa hàng sẽ liên hệ xác nhận.</p>
+</dialog>
 <script>
 const DEFAULT_CATEGORIES=["Giảm đau kháng viêm","Chống dị ứng","Cơ xương khớp","Tim mạch","Tiêu hoá","Hô hấp","Thần kinh-Não bộ","Nội tiết-Làm đẹp-Vitamin & Khoáng Chất","Da liễu","Vật tư y tế","Mỹ phẩm","Khác"], DEFAULT_UNITS=["Hộp","Chai","Lọ","Tube","Vỉ","Viên","Gói"];
 let products=[], settings={"storeName":"HOÀNG HẠNH PHARMA","tagline":"Chữa bệnh & Chữa lành từ tâm","notice":"Thông tin sản phẩm chỉ mang tính tham khảo. Sử dụng theo hướng dẫn trên nhãn và tư vấn của nhân viên y tế.","zaloPhone":"0969889181","orderApiUrl":"https://script.google.com/macros/s/AKfycbzLKWK1bBSEtXEoPFzsYuSPwX9zZmGMso5XRH5jPLDm82Tn_XKDGqpUFG70TJqonnUl/exec"};
-let cart={}, category="Tất cả";
+let cart={}, draftQty={}, category="Tất cả";
 function driveImageUrl(value){
   const raw=String(value??"").trim();
   if(!raw) return "";
@@ -84,12 +102,16 @@ const money=n=>Number(n||0).toLocaleString("vi-VN")+" ₫";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderCats(){const cats=["Tất cả",...new Set([...DEFAULT_CATEGORIES,...products.map(p=>p.category).filter(Boolean)])];document.getElementById("cats").innerHTML=cats.map(c=>'<button class="chip '+(c===category?'on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("");document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.cat;render()}))}
 function render(){renderCats();const q=document.getElementById("q").value.trim().toLocaleLowerCase("vi");const shown=products.filter(p=>(category==="Tất cả"||p.category===category)&&((p.name+" "+p.description+" "+p.packageSpec+" "+p.category+" "+p.saleUnit).toLocaleLowerCase("vi").includes(q)));
-document.getElementById("products").innerHTML=shown.map(p=>'<article class="card"><div class="cardtop"><div class="copy"><div class="name">'+esc(p.name)+'</div><div class="meta">'+esc(p.category)+'</div><div class="meta">Quy cách: '+esc(p.packageSpec||'Chưa cập nhật')+'</div><div class="meta">'+esc(p.description)+'</div></div>'+(p.image?'<img class="thumb" loading="lazy" src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<div class="thumb noimg">HOÀNG HẠNH<br>PHARMA</div>')+'</div><div class="price">'+money(p.price)+' / '+esc(p.saleUnit||'Hộp')+'</div><div class="bottom"><div class="qty"><button aria-label="Giảm" onclick="changeQty('+JSON.stringify(p.id)+',-1)">−</button><span id="qty-'+esc(p.id)+'">'+(cart[p.id]||0)+'</span><button aria-label="Tăng" onclick="changeQty('+JSON.stringify(p.id)+',1)">+</button></div><button class="add" onclick="add('+JSON.stringify(p.id)+')">Thêm vào giỏ 🛒</button></div></article>').join("")||'<p>Không tìm thấy sản phẩm.</p>';updateCart()}
-function add(id){cart[id]=(cart[id]||0)+1;updateCart();const el=document.getElementById("qty-"+id);if(el)el.textContent=cart[id]}
-function changeQty(id,delta){cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];const el=document.getElementById("qty-"+id);if(el)el.textContent=cart[id]||0;updateCart()}
+document.getElementById("products").innerHTML=shown.map(p=>'<article class="card"><div class="cardtop"><div class="copy"><div class="name">'+esc(p.name)+'</div><div class="meta">'+esc(p.category)+'</div><div class="meta">Quy cách: '+esc(p.packageSpec||'Chưa cập nhật')+'</div><div class="meta">'+esc(p.description)+'</div></div>'+(p.image?'<img class="thumb" loading="lazy" src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<div class="thumb noimg">HOÀNG HẠNH<br>PHARMA</div>')+'</div><div class="price">'+money(p.price)+' / '+esc(p.saleUnit||'Hộp')+'</div><div class="bottom"><div class="qty"><button aria-label="Giảm" onclick="changeQty('+JSON.stringify(p.id)+',-1)">−</button><span id="qty-'+esc(p.id)+'">'+(draftQty[p.id]||0)+'</span><button aria-label="Tăng số lượng chọn" onclick="changeDraftQty('+JSON.stringify(p.id)+',1)">+</button></div><button class="add" onclick="add('+JSON.stringify(p.id)+')">Thêm vào giỏ 🛒</button></div></article>').join("")||'<p>Không tìm thấy sản phẩm.</p>';updateCart()}
+function changeDraftQty(id,delta){draftQty[id]=Math.max(0,(draftQty[id]||0)+delta);const el=document.getElementById("qty-"+id);if(el)el.textContent=draftQty[id];}
+function add(id){const qty=draftQty[id]||0;if(qty<1){alert("Vui lòng chọn số lượng trước khi thêm vào giỏ.");return}cart[id]=(cart[id]||0)+qty;draftQty[id]=0;const el=document.getElementById("qty-"+id);if(el)el.textContent="0";updateCart();const btn=document.querySelector('.add[onclick="add('+JSON.stringify(id)+')"]');if(btn){const old=btn.textContent;btn.textContent="Đã thêm ✓";setTimeout(()=>{btn.textContent=old},1100)}}
+function changeQty(id,delta){cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];updateCart();renderCartDialog()}
 function total(){return products.reduce((sum,p)=>sum+(cart[p.id]||0)*Number(p.price||0),0)}
 function updateCart(){const count=Object.values(cart).reduce((a,b)=>a+b,0);document.getElementById("cartCount").textContent=count+" sản phẩm";document.getElementById("cartTotal").textContent=money(total())}
-function openCart(){const rows=products.filter(p=>cart[p.id]);document.getElementById("cartItems").innerHTML=rows.map(p=>'<div class="row"><div><div class="rowname">'+esc(p.name)+'</div><div class="muted">'+money(p.price)+' / '+esc(p.saleUnit||'Hộp')+' × '+cart[p.id]+'</div></div><div class="qty"><button onclick="changeQty('+JSON.stringify(p.id)+',-1)">−</button><b>'+cart[p.id]+'</b><button onclick="changeQty('+JSON.stringify(p.id)+',1)">+</button></div></div>').join("")||'<p>Giỏ hàng đang trống.</p>';document.getElementById("dialogTotal").textContent="Tổng cộng: "+money(total());document.getElementById("cartDialog").showModal()}
+function renderCartDialog(){const rows=products.filter(p=>cart[p.id]);document.getElementById("cartItems").innerHTML=rows.map(p=>'<div class="row"><div style="flex:1;min-width:0"><div class="rowname">'+esc(p.name)+'</div><div class="lineprice">'+money(p.price)+' / '+esc(p.saleUnit||'Hộp')+'</div><div class="lineamount">Thành tiền: '+money(Number(p.price)*cart[p.id])+'</div></div><div class="qty"><button aria-label="Giảm số lượng" onclick="changeQty('+JSON.stringify(p.id)+',-1)">−</button><b>'+cart[p.id]+'</b><button aria-label="Tăng số lượng" onclick="changeQty('+JSON.stringify(p.id)+',1)">+</button></div></div>').join("")||'<p>Giỏ hàng đang trống.</p>';document.getElementById("dialogTotal").textContent=money(total());const next=document.querySelector('#cartReview .send');if(next)next.disabled=!rows.length}
+function openCart(){showCartReview();renderCartDialog();document.getElementById("cartDialog").showModal()}
+function showCartReview(){document.getElementById("cartReview").hidden=false;document.getElementById("checkoutView").hidden=true;renderCartDialog()}
+function showCheckout(){if(!Object.keys(cart).length){alert("Giỏ hàng đang trống.");return}document.getElementById("cartReview").hidden=true;document.getElementById("checkoutView").hidden=false}
 async function loadProducts(){
   const target=document.getElementById("products");
   target.innerHTML='<p style="color:#6b8581">Đang tải danh sách sản phẩm...</p>';
