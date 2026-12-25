@@ -59,11 +59,32 @@ form input{width:100%;border:1px solid #d7e5e1;border-radius:12px;padding:13px;m
 const DEFAULT_CATEGORIES=["Giảm đau kháng viêm","Chống dị ứng","Cơ xương khớp","Tim mạch","Tiêu hoá","Hô hấp","Thần kinh-Não bộ","Nội tiết-Làm đẹp-Vitamin & Khoáng Chất","Da liễu","Vật tư y tế","Mỹ phẩm","Khác"], DEFAULT_UNITS=["Hộp","Chai","Lọ","Tube","Vỉ","Viên","Gói"];
 let products=[], settings={"storeName":"HOÀNG HẠNH PHARMA","tagline":"Chữa bệnh & Chữa lành từ tâm","notice":"Thông tin sản phẩm chỉ mang tính tham khảo. Sử dụng theo hướng dẫn trên nhãn và tư vấn của nhân viên y tế.","zaloPhone":"0969889181","orderApiUrl":"https://script.google.com/macros/s/AKfycbzLKWK1bBSEtXEoPFzsYuSPwX9zZmGMso5XRH5jPLDm82Tn_XKDGqpUFG70TJqonnUl/exec"};
 let cart={}, category="Tất cả";
+function driveImageUrl(value){
+  const raw=String(value??"").trim();
+  if(!raw) return "";
+  if(/drive\.google\.com|drive\.usercontent\.google\.com/i.test(raw)){
+    let id="";
+    try{
+      const u=new URL(raw);
+      id=u.searchParams.get("id")||"";
+      if(!id){
+        const m=u.pathname.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if(m) id=m[1];
+      }
+    }catch(_){}
+    if(!id){
+      const m=raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if(m) id=m[1];
+    }
+    if(id) return "https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1000";
+  }
+  return raw;
+}
 const money=n=>Number(n||0).toLocaleString("vi-VN")+" ₫";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderCats(){const cats=["Tất cả",...new Set([...DEFAULT_CATEGORIES,...products.map(p=>p.category).filter(Boolean)])];document.getElementById("cats").innerHTML=cats.map(c=>'<button class="chip '+(c===category?'on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("");document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.cat;render()}))}
 function render(){renderCats();const q=document.getElementById("q").value.trim().toLocaleLowerCase("vi");const shown=products.filter(p=>(category==="Tất cả"||p.category===category)&&((p.name+" "+p.description+" "+p.packageSpec+" "+p.category+" "+p.saleUnit).toLocaleLowerCase("vi").includes(q)));
-document.getElementById("products").innerHTML=shown.map(p=>'<article class="card"><div class="cardtop"><div class="copy"><div class="name">'+esc(p.name)+'</div><div class="meta">'+esc(p.category)+'</div><div class="meta">Quy cách: '+esc(p.packageSpec||'Chưa cập nhật')+'</div><div class="meta">'+esc(p.description)+'</div></div>'+(p.image?'<img class="thumb" loading="lazy" src="'+p.image+'" alt="'+esc(p.name)+'">':'<div class="thumb noimg">HOÀNG HẠNH<br>PHARMA</div>')+'</div><div class="price">'+money(p.price)+' / '+esc(p.saleUnit||'Hộp')+'</div><div class="bottom"><div class="qty"><button aria-label="Giảm" onclick="changeQty('+JSON.stringify(p.id)+',-1)">−</button><span id="qty-'+esc(p.id)+'">'+(cart[p.id]||0)+'</span><button aria-label="Tăng" onclick="changeQty('+JSON.stringify(p.id)+',1)">+</button></div><button class="add" onclick="add('+JSON.stringify(p.id)+')">Thêm vào giỏ 🛒</button></div></article>').join("")||'<p>Không tìm thấy sản phẩm.</p>';updateCart()}
+document.getElementById("products").innerHTML=shown.map(p=>'<article class="card"><div class="cardtop"><div class="copy"><div class="name">'+esc(p.name)+'</div><div class="meta">'+esc(p.category)+'</div><div class="meta">Quy cách: '+esc(p.packageSpec||'Chưa cập nhật')+'</div><div class="meta">'+esc(p.description)+'</div></div>'+(p.image?'<img class="thumb" loading="lazy" src="'+esc(p.image)+'" alt="'+esc(p.name)+'">':'<div class="thumb noimg">HOÀNG HẠNH<br>PHARMA</div>')+'</div><div class="price">'+money(p.price)+' / '+esc(p.saleUnit||'Hộp')+'</div><div class="bottom"><div class="qty"><button aria-label="Giảm" onclick="changeQty('+JSON.stringify(p.id)+',-1)">−</button><span id="qty-'+esc(p.id)+'">'+(cart[p.id]||0)+'</span><button aria-label="Tăng" onclick="changeQty('+JSON.stringify(p.id)+',1)">+</button></div><button class="add" onclick="add('+JSON.stringify(p.id)+')">Thêm vào giỏ 🛒</button></div></article>').join("")||'<p>Không tìm thấy sản phẩm.</p>';updateCart()}
 function add(id){cart[id]=(cart[id]||0)+1;updateCart();const el=document.getElementById("qty-"+id);if(el)el.textContent=cart[id]}
 function changeQty(id,delta){cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];const el=document.getElementById("qty-"+id);if(el)el.textContent=cart[id]||0;updateCart()}
 function total(){return products.reduce((sum,p)=>sum+(cart[p.id]||0)*Number(p.price||0),0)}
@@ -86,7 +107,7 @@ async function loadProducts(){
       category:String(p.category??"Khác"),
       packageSpec:String(p.packageSpec??""),
       saleUnit:String(p.saleUnit??"Hộp"),
-      image:String(p.image??"")
+      image:driveImageUrl(p.image??"")
     })).filter(p=>p.id && p.name);
     render();
     if(!products.length) target.innerHTML='<p>Hiện chưa có sản phẩm đang kinh doanh.</p>';
