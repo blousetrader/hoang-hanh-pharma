@@ -72,15 +72,7 @@ function openCart(){const rows=products.filter(p=>cart[p.id]);document.getElemen
 document.getElementById("q").addEventListener("input",render);
 document.getElementById("checkout").addEventListener("submit",async e=>{e.preventDefault();if(!Object.keys(cart).length){alert("Giỏ hàng đang trống.");return}
 const form=new FormData(e.target);const order={id:"HH"+Date.now(),createdAt:new Date().toISOString(),customer:String(form.get("customer")||""),phone:String(form.get("phone")||""),address:String(form.get("address")||""),note:String(form.get("note")||""),items:products.filter(p=>cart[p.id]).map(p=>({id:p.id,name:p.name,packageSpec:p.packageSpec||"",saleUnit:p.saleUnit||"Hộp",price:Number(p.price),quantity:cart[p.id],subtotal:Number(p.price)*cart[p.id]})),total:total(),status:"Mới"};
-const message="ĐẶT HÀNG - "+settings.storeName+"
-Mã đơn: "+order.id+"
-Khách hàng: "+order.customer+"
-SĐT: "+order.phone+"
-Địa chỉ: "+order.address+"
-"+order.items.map(x=>"- "+x.name+" ("+x.packageSpec+") / "+x.saleUnit+" × "+x.quantity+" = "+money(x.subtotal)).join("
-")+"
-TỔNG: "+money(order.total)+"
-Ghi chú: "+order.note;
+const message="ĐẶT HÀNG - "+settings.storeName+"\nMã đơn: "+order.id+"\nKhách hàng: "+order.customer+"\nSĐT: "+order.phone+"\nĐịa chỉ: "+order.address+"\n"+order.items.map(x=>"- "+x.name+" ("+x.packageSpec+") / "+x.saleUnit+" × "+x.quantity+" = "+money(x.subtotal)).join("\n")+"\nTỔNG: "+money(order.total)+"\nGhi chú: "+order.note;
 const submit=e.target.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Đang gửi...";
 let saved=false;
 try{if(settings.orderApiUrl){const response=await fetch(settings.orderApiUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"create",order})});saved=true}}catch(err){console.warn("Không gửi được đơn lên máy chủ",err)}
