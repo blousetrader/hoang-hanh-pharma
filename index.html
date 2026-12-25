@@ -103,7 +103,7 @@ const submit=e.target.querySelector('button[type="submit"]');submit.disabled=tru
 let saved=false;
 try{if(settings.orderApiUrl){const response=await fetch(settings.orderApiUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"create",order})});saved=true}}catch(err){console.warn("Không gửi được đơn lên máy chủ",err)}
 if(saved){alert("Đã gửi yêu cầu đặt hàng. Cửa hàng sẽ kiểm tra và xác nhận đơn.");cart={};e.target.reset();updateCart();document.getElementById("cartDialog").close()}
-else{try{await navigator.clipboard.writeText(message)}catch(_){prompt("Sao chép nội dung đơn hàng:",message)}const phone=(settings.zaloPhone||"").replace(/\\D/g,"");if(phone){window.location.href="https://zalo.me/"+phone}else{alert("Chưa kết nối máy chủ và cửa hàng chưa cài số Zalo. Nội dung đơn đã được hiển thị để sao chép.")}}
+else{try{await navigator.clipboard.writeText(message)}catch(_){prompt("Sao chép nội dung đơn hàng:",message)}const phone=(settings.zaloPhone||"").replace(/\D/g,"");if(phone){window.location.href="https://zalo.me/"+phone}else{alert("Chưa kết nối máy chủ và cửa hàng chưa cài số Zalo. Nội dung đơn đã được hiển thị để sao chép.")}}
 submit.disabled=false;submit.textContent="Gửi đơn hàng";
 });
 loadProducts();
